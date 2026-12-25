@@ -1,0 +1,596 @@
+import { useEffect, useState } from 'react';
+import RegisterModal from '../components/RegisterModal';
+import StickyCTA from '../components/StickyCTA';
+import RecentPaymentToast from '../components/RecentPaymentToast';
+import { api } from '../api/client';
+
+// ---------- DEFAULT CONTENT ----------
+const DEFAULT_SETTINGS = {
+  hero: {
+    badge: 'VIDEO TRAINING FOR NETWORK MARKETERS',
+    headline: 'Learn Step by Step How to Get Massive Sales and Downlines for Your MLM Business',
+    subheadline: 'Using the internet and your mobile phone.',
+    socialProofCount: 1932,
+    videoUrl: 'https://youtu.be/jS_v3LiwpSQ',
+  },
+  offer: {
+    totalValueKes: 80000,
+    priceKes: 700,
+    badge1: 'Course access after payment',
+    badge2: 'Watch on any phone',
+    badge3: 'Pay once, never again',
+  },
+  contact: {
+    whatsapp: '254700000000',
+    email: 'support@goldendreamers.co.ke',
+  },
+};
+
+const DEFAULT_LEARN = [
+  { icon: 'briefcase', head: "sell your company's products online", tail: 'even without running any online advert' },
+  { icon: 'people', head: 'register new downlines fast', tail: 'using simple online methods that work' },
+  { icon: 'globe', head: 'reach a large online audience', tail: 'across Africa and present your MLM offer clearly' },
+  { icon: 'display', head: 'automate your prospecting', tail: 'so a system automatically replies and convinces prospects for you, even while you sleep' },
+  { icon: 'phone', head: 'run Facebook ads from your mobile phone', tail: 'for product sales and registrations' },
+  { icon: 'file-earmark-text', head: 'Facebook ad script and template', tail: 'you can edit for your MLM product or offer' },
+  { icon: 'exclamation-circle', head: 'fix any Facebook ad issues or restrictions', tail: 'in just a few clicks and get back to running ads fast' },
+];
+
+const DEFAULT_MODULES = [
+  { n: 1, title: 'Introduction and Foundation', desc: 'I walk you through how the training works and lay the right foundation before you dive in.' },
+  { n: 2, title: 'MLM Without Tears', desc: 'A checklist your company must meet so you do not waste time building in the wrong place.' },
+  { n: 3, title: 'How to Get Sales and Downlines Online for Free', desc: 'How to find people who have money and are ready to buy or join your business online.' },
+  { n: 4, title: 'The Secret Facebook Ads Script and Template', desc: 'A practical write-up, script and template for running ads for product sales or registrations.' },
+  { n: 5, title: 'How to Run Facebook Ads From Your Phone', desc: 'A step by step guide to launching a Facebook ad campaign using your mobile phone.' },
+  { n: 6, title: 'How to Fix a Disabled Ad Account', desc: 'Exactly how to resolve any advertising issues or restrictions you face and get back running fast.' },
+  { n: 7, title: 'How to Reach High Value Prospects Online', desc: 'Where to find high value prospects online and how to introduce your business clearly.' },
+  { n: 8, title: 'Auto-Prospecting', desc: 'How to set up a system that automatically replies to interested prospects and keeps your business moving.' },
+  { n: 9, title: 'The Secret MLM Method', desc: 'A detailed look at a network marketing method used by top MLM directors.' },
+  { n: 10, title: 'A to Z: WhatsApp for Network Marketing', desc: 'How to use WhatsApp as a serious business tool for your MLM — from setup to consistent sales.' },
+];
+
+const DEFAULT_BONUSES = [
+  { icon: 'people', title: 'Lifetime Access to the Golden Dreamers Elite Group', desc: 'A private WhatsApp group filled with network marketers from multiple companies and countries. You get targets, strategies, motivation and a community that holds you accountable and pushes you to get results.', hasScreenshot: true },
+  { icon: 'telephone', title: 'Free 15-Minute Strategy Call', desc: 'A direct one-on-one call. You tell us your MLM company and your current challenges, and we give you the best strategy specifically for your situation.' },
+  { icon: 'chat-dots', title: 'A to Z WhatsApp for Network Marketing', desc: 'A complete training dedicated entirely to using WhatsApp as a business tool for your MLM. Covers everything from setting up your profile the right way to turning daily chats into consistent orders and registrations.' },
+  { icon: 'star', title: '20 Strategies for Getting More Sales Online', desc: 'A collection of 20 methods and techniques used personally and with clients to generate consistent sales online.' },
+];
+
+const DEFAULT_FAQS = [
+  { q: 'How do I make payment?', a: 'Click the "Get This Training" button, fill in your details, and you will receive an M-Pesa prompt on your phone. Enter your PIN to complete the payment. Access is activated automatically.' },
+  { q: 'I am not an internet person. Is this course for me?', a: 'Yes. The training is designed for complete beginners. Every lesson is practical and step-by-step. You do not need any technical skill — if you can use WhatsApp on your phone, you can follow this course.' },
+  { q: 'Is this training only for network marketers?', a: 'The focus is on network marketers, but anyone who wants to sell products or grow a digital business will benefit from it.' },
+  { q: 'Where will I watch the training?', a: 'You will watch it in your Golden Dreamers dashboard — accessible from any phone, tablet, or computer with an internet connection.' },
+  { q: 'Is this a live training or a recorded video course?', a: 'It is a recorded video course. You can watch each module at your own pace, and rewatch any lesson as many times as you want.' },
+  { q: 'Can I do everything with just my phone?', a: 'Yes. The training is designed specifically for phone users. You do not need a laptop.' },
+  { q: 'Will I be charged anything extra after paying?', a: 'No. This is a one-time payment. There are no recurring fees, no renewals, and no hidden charges. You get lifetime access.' },
+];
+
+const TRAINER_BIO = [
+  "I know exactly how it feels to do so much every day and have nothing to show for it. You spend hours talking to people, promoting your products and your business, but nothing seems to work.",
+  "It is very frustrating. It makes you want to give up.",
+  "You keep seeing others doing well and packing awards. You wonder what they are doing that you are not. Why are they moving forward while you stay stuck?",
+  "I have been there too. I know how it feels to doubt yourself. But I also know that you have what it takes to succeed. You just need the right guidance and strategies.",
+  "The same strategies I used for myself, and for my clients.",
+  "In the last several years, I have worked with network marketers across Africa on using the internet to market their products and businesses.",
+];
+
+// ---------- MAIN PAGE ----------
+export default function Landing() {
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [courses, setCourses] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
+  const [recent, setRecent] = useState([]);
+  const [showModal, setShowModal] = useState(false);
+
+  useEffect(() => {
+    api.getPublicSettings().then(r => {
+      if (r.data?.settings) {
+        setSettings({
+          hero: { ...DEFAULT_SETTINGS.hero, ...(r.data.settings.hero || {}) },
+          offer: { ...DEFAULT_SETTINGS.offer, ...(r.data.settings.offer || {}) },
+          contact: { ...DEFAULT_SETTINGS.contact, ...(r.data.settings.contact || {}) },
+        });
+      }
+    }).catch(() => {});
+
+    api.getCourses().then(r => setCourses(r.data.courses || [])).catch(() => {});
+    api.getPublicTestimonials().then(r => setTestimonials(r.data.items || [])).catch(() => {});
+    api.getRecentPayments().then(r => setRecent(r.data.items || [])).catch(() => {});
+  }, []);
+
+  const course = courses[0];
+  const price = course?.priceKes || settings.offer.priceKes;
+  const totalValue = settings.offer.totalValueKes;
+  const openModal = () => setShowModal(true);
+
+  // Use course modules if the course has any, else fallback
+  const modules = (() => {
+    const cmods = course?.modules || [];
+    if (!cmods.length) return DEFAULT_MODULES;
+    const out = [];
+    let n = 0;
+    cmods.forEach(m => {
+      (m.lessons || []).forEach(l => {
+        n++;
+        out.push({ n, title: l.title, desc: l.description || '' });
+      });
+    });
+    return out.length ? out : DEFAULT_MODULES;
+  })();
+
+  return (
+    <div className="gd-landing">
+      <Hero settings={settings} onBuy={openModal} price={price} />
+      <OfferCard settings={settings} price={price} totalValue={totalValue} onBuy={openModal} />
+      <LearnSection onBuy={openModal} price={price} />
+      <TestimonialsSection testimonials={testimonials} onBuy={openModal} price={price} />
+      <TrainerSection onBuy={openModal} price={price} />
+      <CourseContentSection modules={modules} onBuy={openModal} price={price} />
+      <BonusesSection onBuy={openModal} price={price} />
+      <ValueStackSection price={price} totalValue={totalValue} onBuy={openModal} />
+      <DecisionSection onBuy={openModal} price={price} />
+      <FAQSection />
+      <FooterSection contact={settings.contact} />
+
+      {showModal && course && (
+        <RegisterModal course={course} onClose={() => setShowModal(false)} />
+      )}
+      <StickyCTA price={price} totalValue={totalValue} onBuy={openModal} />
+      <RecentPaymentToast items={recent} />
+    </div>
+  );
+}
+
+// ---------- HERO ----------
+function Hero({ settings, onBuy, price }) {
+  const { hero } = settings;
+  const headline = hero.headline || DEFAULT_SETTINGS.hero.headline;
+  // Split to highlight phrases
+  const parts = splitHeadline(headline);
+  return (
+    <section className="gd-hero-outer">
+      <div className="gd-content text-center">
+        <span className="gd-badge-pill">
+          <span className="gd-dot" />
+          {hero.badge || DEFAULT_SETTINGS.hero.badge}
+        </span>
+
+        <h1 className="gd-hero-h1">
+          {parts.map((p, i) => p.hl
+            ? <span key={i} className="gd-hl">{p.text}</span>
+            : <span key={i}>{p.text}</span>
+          )}
+        </h1>
+
+        <p className="gd-hero-sub">{hero.subheadline || DEFAULT_SETTINGS.hero.subheadline}</p>
+
+        {hero.socialProofCount > 0 && (
+          <div className="gd-proof-pill">
+            <i className="bi bi-people" />
+            <strong>{hero.socialProofCount.toLocaleString()}</strong>
+            <span>network marketers have taken this training</span>
+          </div>
+        )}
+
+        <div className="gd-video-caption">Watch the video below to see what the training covers.</div>
+
+        {hero.videoUrl ? (
+          <div className="gd-video-wrap">
+            <iframe
+              src={youtubeEmbed(hero.videoUrl)}
+              title="Training video"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <div className="gd-video-wrap gd-video-placeholder">
+            <div>
+              <i className="bi bi-play-circle" style={{ fontSize: '4rem' }} />
+              <div className="mt-3">Training video coming soon</div>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function splitHeadline(text) {
+  // Highlight "Step by Step" and "Massive Sales" (or similar if custom)
+  const highlights = ['Step by Step', 'Massive Sales', 'Downlines'];
+  const parts = [];
+  let remaining = text;
+  highlights.forEach(hl => {
+    const idx = remaining.indexOf(hl);
+    if (idx >= 0) {
+      if (idx > 0) parts.push({ text: remaining.slice(0, idx), hl: false });
+      parts.push({ text: hl, hl: true });
+      remaining = remaining.slice(idx + hl.length);
+    }
+  });
+  if (remaining) parts.push({ text: remaining, hl: false });
+  return parts.length ? parts : [{ text, hl: false }];
+}
+
+// ---------- OFFER CARD ----------
+function OfferCard({ settings, price, totalValue, onBuy }) {
+  return (
+    <section className="gd-offer-outer">
+      <div className="gd-offer-card">
+        <div className="gd-offer-value">
+          Total value inside: <del>KES {totalValue.toLocaleString()}</del>
+        </div>
+        <div className="gd-offer-label">Your price today</div>
+        <button className="gd-cta-btn gd-cta-btn-lg gd-cta-glow" onClick={onBuy}>
+          Get This Training — KES {price}
+        </button>
+        <div className="gd-trust-row">
+          <span><i className="bi bi-lightning-charge" /> {settings.offer.badge1}</span>
+          <span><i className="bi bi-phone" /> {settings.offer.badge2}</span>
+          <span><i className="bi bi-shield-check" /> {settings.offer.badge3}</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- LEARN SECTION ----------
+function LearnSection({ onBuy, price }) {
+  return (
+    <section className="gd-sheet gd-sheet-light">
+      <div className="gd-content">
+        <span className="gd-section-pill">WHAT YOU WILL LEARN</span>
+        <h2 className="gd-h2">Everything This Training Covers</h2>
+        <p className="gd-h2-sub">
+          Practical skills you can start using immediately. No laptop needed. No prior experience required
+        </p>
+        <div className="gd-learn-stack">
+          {DEFAULT_LEARN.map((c, i) => (
+            <div className="gd-learn-card" key={i}>
+              <div className="gd-learn-icon"><i className={`bi bi-${c.icon}`} /></div>
+              <div className="gd-learn-text">
+                How to <strong>{c.head}</strong>, {c.tail}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="gd-center-cta">
+          <button className="gd-cta-btn gd-cta-btn-lg" onClick={onBuy}>
+            Get This Training — KES {price}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- TESTIMONIALS SECTION ----------
+function TestimonialsSection({ testimonials, onBuy, price }) {
+  const hasAny = testimonials.length > 0;
+  return (
+    <section className="gd-sheet gd-sheet-gray">
+      <div className="gd-content">
+        <span className="gd-section-pill">TESTIMONIALS</span>
+        <h2 className="gd-h2">Testimonials from the Golden Dreamers Course</h2>
+        <p className="gd-h2-sub">
+          Messages and feedback from people who have interacted with the training and the work.
+        </p>
+
+        {!hasAny && (
+          <div className="gd-testi-empty">
+            <i className="bi bi-chat-quote" style={{ fontSize: '2rem', color: '#F97316' }} />
+            <p>Real feedback from our members will appear here as they come in.</p>
+          </div>
+        )}
+
+        {hasAny && (
+          <div className="gd-testi-grid-2col">
+            {testimonials.map(t => (
+              <div className="gd-testi-card" key={t._id}>
+                {t.videoUrl ? (
+                  <div className="gd-testi-video">
+                    <iframe
+                      src={youtubeEmbed(t.videoUrl)}
+                      title={t.name}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                ) : (
+                  <div className="gd-testi-body">
+                    <div className="gd-testi-stars">{'★'.repeat(t.rating || 5)}</div>
+                    <p className="gd-testi-msg">"{t.message}"</p>
+                    <div className="gd-testi-author">
+                      <div className="gd-testi-avatar">{t.name?.[0] || 'M'}</div>
+                      <div>
+                        <div className="gd-testi-name">{t.name}</div>
+                        {t.location && <div className="gd-testi-loc">{t.location}</div>}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div className="gd-testi-caption">
+                  <span className="gd-green-dot" />
+                  {t.videoUrl ? 'Video testimonial' : 'Course feedback'}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="gd-center-cta">
+          <button className="gd-cta-btn gd-cta-btn-lg" onClick={onBuy}>
+            Get This Training — KES {price}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- TRAINER SECTION ----------
+function TrainerSection({ onBuy, price }) {
+  return (
+    <>
+      <section className="gd-sheet gd-sheet-white">
+        <div className="gd-content">
+          <span className="gd-section-pill">YOUR TRAINER</span>
+          <h2 className="gd-h2">Meet Paul Barasa</h2>
+
+          <div className="gd-trainer-row">
+            <div className="gd-trainer-photo" aria-label="Trainer photo placeholder">
+              <i className="bi bi-person-badge" style={{ fontSize: '4rem', color: '#F97316' }} />
+              <div>Your trainer photo here</div>
+            </div>
+            <div className="gd-trainer-bio">
+              <p><strong>My name is Paul Barasa.</strong></p>
+              {TRAINER_BIO.map((p, i) => <p key={i}>{p}</p>)}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* What People Are Saying — text callout */}
+      <section className="gd-sheet gd-sheet-white gd-sheet-tight">
+        <div className="gd-content">
+          <div className="gd-divider-text">WHAT PEOPLE ARE SAYING</div>
+          <div className="gd-callout">
+            <p>And yet, I still get messages every day from network marketers asking me to help them. People who are tired, confused, and do not know where to start. Or who simply cannot afford my one-on-one services.</p>
+            <p>That is exactly why I created the <strong>Golden Dreamers Course</strong>.</p>
+            <p>Everything I know. Everything that works. Packaged into one video training you can watch on your phone.</p>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+// ---------- COURSE CONTENT ----------
+function CourseContentSection({ modules, onBuy, price }) {
+  return (
+    <section className="gd-sheet gd-sheet-gray">
+      <div className="gd-content">
+        <span className="gd-section-pill">COURSE CONTENT</span>
+        <h2 className="gd-h2">Everything Inside The Training</h2>
+        <p className="gd-h2-sub">
+          {modules.length} practical video modules. Watch everything on your phone at your own pace.
+        </p>
+
+        <div className="gd-mockup-wrap">
+          <div className="gd-mockup-inner">
+            <div className="gd-mockup-placeholder">
+              <i className="bi bi-laptop" style={{ fontSize: '3rem', color: '#F97316' }} />
+              <div style={{ marginTop: 12, fontWeight: 700 }}>Course mockup image</div>
+              <div style={{ fontSize: '0.85rem', color: '#64748B' }}>
+                Upload a device mockup showing your course cover
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="gd-modules-stack">
+          {modules.map((m) => (
+            <div className="gd-module-card" key={m.n}>
+              <div className="gd-module-num">{m.n}</div>
+              <div className="gd-module-body">
+                <div className="gd-module-title">{m.title}</div>
+                {m.desc && <div className="gd-module-desc">{m.desc}</div>}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="gd-center-cta">
+          <button className="gd-cta-btn gd-cta-btn-lg" onClick={onBuy}>
+            Get This Training — KES {price}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- BONUSES ----------
+function BonusesSection({ onBuy, price }) {
+  return (
+    <section className="gd-sheet gd-sheet-white">
+      <div className="gd-content">
+        <span className="gd-section-pill">INCLUDED FREE</span>
+        <h2 className="gd-h2">You Also Get These Bonuses</h2>
+        <p className="gd-h2-sub">
+          Every one of these comes with your access at no extra charge.
+        </p>
+
+        <div className="gd-bonuses-stack">
+          {DEFAULT_BONUSES.map((b, i) => (
+            <div className="gd-bonus-card" key={i}>
+              <div className="gd-bonus-icon">
+                <i className={`bi bi-${b.icon}`} />
+              </div>
+              <div className="gd-bonus-body">
+                <div className="gd-bonus-title">{b.title}</div>
+                {b.hasScreenshot && (
+                  <div className="gd-bonus-screenshot">
+                    <div className="gd-wa-screenshot">
+                      <div className="gd-wa-head">
+                        <i className="bi bi-arrow-left" />
+                        <div className="gd-wa-avatar" />
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.75rem' }}>GOLDEN DREAMERS</div>
+                          <div style={{ fontSize: '0.65rem', color: '#9CA3AF' }}>Group chat</div>
+                        </div>
+                        <i className="bi bi-three-dots-vertical" />
+                      </div>
+                      <div className="gd-wa-msg">
+                        <div className="gd-wa-msg-name">Member SA MCE</div>
+                        <div>Hi everyone — just applied the training and it works. My biggest win after months in this business.</div>
+                        <div className="gd-wa-msg-time">12:09</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div className="gd-bonus-desc">{b.desc}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- VALUE STACK ----------
+function ValueStackSection({ price, totalValue, onBuy }) {
+  return (
+    <section className="gd-value-outer">
+      <div className="gd-content text-center">
+        <span className="gd-dark-pill">WHAT YOU ARE GETTING</span>
+        <h2 className="gd-h2-white">Here Is Everything Included</h2>
+        <p className="gd-h2-sub-white">
+          All of this for a one-time payment. No renewals. No hidden charges.<br />
+          Access never expires.
+        </p>
+
+        <div className="gd-value-card">
+          <div className="gd-value-top">
+            <div className="gd-value-top-label">TOTAL VALUE OF EVERYTHING INSIDE</div>
+            <div className="gd-value-top-amount">KES {totalValue.toLocaleString()}</div>
+          </div>
+          <div className="gd-value-list">
+            <div className="gd-value-item">
+              <i className="bi bi-check-circle-fill gd-check-green" />
+              <span className="gd-value-text">Golden Dreamers Course — All video modules</span>
+              <span className="gd-value-price">KES 40,000</span>
+            </div>
+            <div className="gd-value-item">
+              <i className="bi bi-check-circle-fill gd-check-green" />
+              <span className="gd-value-text">Lifetime Access to the Golden Dreamers Elite Group</span>
+              <span className="gd-value-price">KES 16,000</span>
+            </div>
+            <div className="gd-value-item">
+              <i className="bi bi-check-circle-fill gd-check-green" />
+              <span className="gd-value-text">Secret Facebook Ads Script and Template</span>
+              <span className="gd-value-price">KES 16,000</span>
+            </div>
+            <div className="gd-value-item">
+              <i className="bi bi-check-circle-fill gd-check-green" />
+              <span className="gd-value-text">Free 15-Minute Strategy Call</span>
+              <span className="gd-value-price">KES 8,000</span>
+            </div>
+          </div>
+          <div className="gd-value-bottom">
+            <div className="gd-value-today">YOUR PRICE TODAY</div>
+            <div className="gd-value-big">KES {price}</div>
+            <div className="gd-value-tag">Less than two plates of food. Pay once. Access for life.</div>
+          </div>
+        </div>
+
+        <div className="gd-center-cta" style={{ marginTop: 48 }}>
+          <button className="gd-cta-btn gd-cta-btn-lg" onClick={onBuy}>
+            Get This Training — KES {price}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- DECISION ----------
+function DecisionSection({ onBuy, price }) {
+  return (
+    <section className="gd-sheet gd-sheet-white gd-decision">
+      <div className="gd-content gd-decision-content">
+        <p>There is one thing that determines how well anyone does in life.</p>
+        <p>It is not prayers. It is not the government. It is not where you grew up. It is not the uncle or aunt who did not help you. It is not time. It is not even hard work.</p>
+        <div className="gd-callout-inline">
+          <p><strong>Same God.</strong></p>
+          <p><strong>Same oxygen.</strong></p>
+          <p><strong>Same Kenya.</strong></p>
+        </div>
+        <p className="gd-center">But one person is living well and enjoying life, while another is still struggling. The only difference is that one took a decision.</p>
+        <div className="gd-decision-big">Decision.</div>
+        <p className="gd-center">Now it is your time.</p>
+        <p className="gd-center">One decision today could change everything.</p>
+        <p className="gd-center gd-bold">I will see you inside.</p>
+        <p className="gd-center gd-muted">Paul Barasa</p>
+        <div className="gd-center-cta">
+          <button className="gd-cta-btn gd-cta-btn-lg gd-cta-glow" onClick={onBuy}>
+            Get This Training — KES {price}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- FAQ ----------
+function FAQSection() {
+  const [open, setOpen] = useState(0);
+  return (
+    <section className="gd-sheet gd-sheet-gray">
+      <div className="gd-content">
+        <span className="gd-section-pill">QUESTIONS</span>
+        <h2 className="gd-h2">Frequently Asked Questions</h2>
+        <div className="gd-faq-stack">
+          {DEFAULT_FAQS.map((f, i) => (
+            <div className={`gd-faq-card ${open === i ? 'open' : ''}`} key={i}>
+              <button className="gd-faq-q" onClick={() => setOpen(open === i ? -1 : i)}>
+                <span>{f.q}</span>
+                <i className={`bi bi-chevron-${open === i ? 'up' : 'down'}`} />
+              </button>
+              {open === i && <div className="gd-faq-a">{f.a}</div>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- FOOTER ----------
+function FooterSection({ contact }) {
+  return (
+    <footer className="gd-footer-outer">
+      <div className="gd-content text-center">
+        <div className="gd-footer-brand">GOLDEN DREAMERS</div>
+        <p className="gd-footer-legal">
+          This site is not a part of the Facebook website or Facebook Inc. Additionally, this site is not endorsed by Facebook in any way. FACEBOOK is a trademark of FACEBOOK, Inc.
+        </p>
+        <p className="gd-footer-copy">
+          Copyright © Golden Dreamers {new Date().getFullYear()} | All Rights Reserved &nbsp;
+          <span className="gd-footer-sep">Terms of Use</span> | <span className="gd-footer-sep">Privacy Policy</span>
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+// ---------- HELPERS ----------
+function youtubeEmbed(url) {
+  if (!url) return '';
+  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
+  if (m) return `https://www.youtube.com/embed/${m[1]}`;
+  return url;
+}
